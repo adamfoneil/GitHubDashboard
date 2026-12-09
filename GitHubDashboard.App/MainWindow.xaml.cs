@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using GitHubDashboard.Core;
 using Microsoft.Win32;
 
@@ -14,6 +15,7 @@ public partial class MainWindow : Window
     private readonly string cachePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "GitHubDashboard", "discoveries.json");
+    private readonly FileIconService fileIconService = new();
     private DashboardSnapshot? snapshot;
     private bool busy;
 
@@ -115,6 +117,8 @@ public partial class MainWindow : Window
         RepositoryTiles.ItemsSource = snapshot.Repositories.Select(repo => new RepositoryTile(
             repo.Name, repo.Folder,
             repo.Error ?? DashboardService.OwnerWarning(repo, snapshot.DefaultOwner) ?? "",
+            string.IsNullOrWhiteSpace(repo.Metadata?.IDECommand) ? null : repo.Metadata.IDECommand.Trim(),
+            fileIconService.GetIcon(repo.Metadata?.IDECommand),
             DashboardService.GetLinks(repo, snapshot.DefaultOwner)
                 .GroupBy(link => link.Type).OrderBy(group => group.Key)
                 .Select(group => new LinkGroup(group.Key == LinkType.Unspecified ? "Links" : group.Key.ToString(),
@@ -138,6 +142,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OpenIde_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: RepositoryTile { IdeCommand: { } command } tile }) return;
+        try
+        {
+            var path = Path.GetFullPath(command, tile.Folder);
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = tile.Folder });
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or
+                                   UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            ReportError("Could not open the IDE path.", ex);
+        }
+    }
+
     private void SetBusy(bool value)
     {
         busy = value;
@@ -154,7 +173,8 @@ public partial class MainWindow : Window
     }
 }
 
-public sealed record RepositoryTile(string Name, string Folder, string Warning, LinkGroup[] Groups);
+public sealed record RepositoryTile(string Name, string Folder, string Warning, string? IdeCommand,
+    ImageSource? IdeIcon, LinkGroup[] Groups);
 public sealed record LinkGroup(string Name, LinkTile[] Links);
 public sealed record LinkTile(string Text, Uri? Uri, string Tooltip)
 {

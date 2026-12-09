@@ -40,6 +40,32 @@
                                 <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding Folder}" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,4,0,8" />
                                 <TextBlock Text="{Binding Warning}" Foreground="#92400E" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                <Button Click="OpenIde_Click" ToolTip="{Binding IdeCommand}" AutomationProperties.Name="Open in IDE"
+                                        HorizontalAlignment="Left" Margin="0,2,0,2">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IdeCommand}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Image Source="{Binding IdeIcon}" Width="16" Height="16" Margin="0,0,6,0">
+                                            <Image.Style>
+                                                <Style TargetType="Image">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IdeIcon}" Value="{x:Null}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Image.Style>
+                                        </Image>
+                                        <TextBlock Text="Open in IDE" />
+                                    </StackPanel>
+                                </Button>
                                 <ItemsControl ItemsSource="{Binding Groups}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

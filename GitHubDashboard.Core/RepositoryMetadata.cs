@@ -38,8 +38,8 @@ public class RepositoryMetadata
     /// </summary>
     public string? Owner { get; set; }
     /// <summary>
-    /// how to launch this in your IDE -- e.g. solution/.slnx file or project/.csproj file
-    /// Leave blank to consider the folder the launch arg
+    /// Solution or project path to open with its Windows file association, relative to the repository or absolute.
+    /// Leave blank to hide the IDE button.
     /// </summary>
     public string? IDECommand { get; set; }
     /// <summary>

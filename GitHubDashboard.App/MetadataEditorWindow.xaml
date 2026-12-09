@@ -46,7 +46,7 @@
                          ToolTip="Leave blank to use the dashboard's default owner." />
                 <TextBlock Grid.Row="1" Text="IDECommand" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <TextBox x:Name="IDECommandBox" Grid.Row="1" Grid.Column="1" AutomationProperties.Name="IDECommand"
-                         ToolTip="Solution or project path. This app does not execute IDECommand." />
+                         ToolTip="Solution or project path, relative to the repository or absolute. Opens with its Windows file association." />
             </Grid>
             <TextBlock Grid.Row="2" Text="InternalLinks (relative repository paths)" FontWeight="SemiBold" Margin="0,0,0,8" />
             <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,8">

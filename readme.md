@@ -18,13 +18,14 @@ Enter a **Default owner** and click **Apply owner**. A nonblank `RepositoryMetad
 
 Click **Edit dashboards...** after choosing a base folder to create or edit `github-dashboard.json`. The editor lists every immediate child folder, including folders without an existing dashboard. Select a folder, edit **Owner** and **IDECommand**, and add, edit or delete rows in the **InternalLinks** and **ExternalLinks** grids. Each row has Text, Href and LinkType fields; select a row and press Delete to remove it. The **Actions**, **Issues** and **Pull Requests** checkboxes add their preset internal links without duplicating an existing path; unchecking removes links with that preset path.
 
-Click **Save** to write the selected folder's file. Switching folders or closing prompts to save or discard unsaved edits. Unreadable or malformed files are reported and are not overwritten by the editor; repair them on disk and reopen the editor. The main dashboard rescans automatically when you close the editor after saving. IDECommand is editable metadata only; it is not executed.
+Click **Save** to write the selected folder's file. Switching folders or closing prompts to save or discard unsaved edits. Unreadable or malformed files are reported and are not overwritten by the editor; repair them on disk and reopen the editor. The main dashboard rescans automatically when you close the editor after saving.
 
 For a repository folder named `my-repo`:
 
 ```json
 {
   "Owner": "my-organization",
+  "IDECommand": "my-repo.slnx",
   "InternalLinks": [
     { "Text": "Actions", "Href": "actions", "LinkType": "Unspecified" },
     { "Text": "Issues", "Href": "issues" },
@@ -38,7 +39,9 @@ For a repository folder named `my-repo`:
 }
 ```
 
-Omit `Owner` (or use null/blank) to use the app's default owner. Property names are case-insensitive. `LinkType` accepts `Unspecified`, `Healthcheck`, `Version`, `NuGet` or `Hosting`; numeric enum values are also accepted. Omitted link arrays default to empty; use `[]`, not null. Internal `Href` values must be relative paths inside the repository and resolve to `https://github.com/{owner}/{folder-name}/{Href}`. External links must be absolute HTTP/HTTPS URLs without credentials. `IDECommand` is reserved metadata and is not executed by this version.
+Omit `Owner` (or use null/blank) to use the app's default owner. Property names are case-insensitive. `LinkType` accepts `Unspecified`, `Healthcheck`, `Version`, `NuGet` or `Hosting`; numeric enum values are also accepted. Omitted link arrays default to empty; use `[]`, not null. Internal `Href` values must be relative paths inside the repository and resolve to `https://github.com/{owner}/{folder-name}/{Href}`. External links must be absolute HTTP/HTTPS URLs without credentials.
+
+A nonblank `IDECommand` adds an **Open in IDE** button. Supply a solution or project path relative to the repository folder, or an absolute path; it is not a command line and does not accept arguments. Windows opens the path using its configured file association, and the button shows the associated file-type icon when available. Missing files or associations are reported when opening. Leave `IDECommand` blank or omit it to hide the button. Only configure paths you trust: opening a file can launch its associated application.
 
 ### Default-owner warnings
 
