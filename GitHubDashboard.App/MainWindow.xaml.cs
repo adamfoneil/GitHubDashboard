@@ -122,7 +122,7 @@ public partial class MainWindow : Window
             DashboardService.GetLinks(repo, snapshot.DefaultOwner)
                 .GroupBy(link => link.Type).OrderBy(group => group.Key)
                 .Select(group => new LinkGroup(group.Key == LinkType.Unspecified ? "Links" : group.Key.ToString(),
-                    group.Select(link => new LinkTile(link.Text, link.Uri, link.Error ?? link.Uri?.AbsoluteUri ?? "")).ToArray()))
+                    group.Select(link => new LinkTile(link.Text, link.Uri, link.Error ?? link.Uri?.AbsoluteUri ?? "", link.Type)).ToArray()))
                 .ToArray())).ToArray();
         var errors = snapshot.Repositories.Count(repo => repo.Error is not null);
         StatusText.Text = $"{snapshot.Repositories.Length} dashboard(s). Last scan: {snapshot.ScannedAt:g}. " +
@@ -176,7 +176,13 @@ public partial class MainWindow : Window
 public sealed record RepositoryTile(string Name, string Folder, string Warning, string? IdeCommand,
     ImageSource? IdeIcon, LinkGroup[] Groups);
 public sealed record LinkGroup(string Name, LinkTile[] Links);
-public sealed record LinkTile(string Text, Uri? Uri, string Tooltip)
+public sealed record LinkTile(string Text, Uri? Uri, string Tooltip, LinkType Type)
 {
     public bool IsEnabled => Uri is not null;
+    public bool IsGitHub => Uri is not null &&
+        (string.Equals(Uri.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(Uri.Host, "www.github.com", StringComparison.OrdinalIgnoreCase));
+    public bool IsNuGet => !IsGitHub && (Type == LinkType.NuGet || (Uri is not null &&
+        (string.Equals(Uri.Host, "nuget.org", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(Uri.Host, "www.nuget.org", StringComparison.OrdinalIgnoreCase))));
 }

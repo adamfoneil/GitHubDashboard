@@ -38,50 +38,127 @@
                                 BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="8">
                             <StackPanel>
                                 <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Folder}" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,4,0,8" />
-                                <TextBlock Text="{Binding Warning}" Foreground="#92400E" TextWrapping="Wrap" Margin="0,0,0,8" />
-                                <Button Click="OpenIde_Click" ToolTip="{Binding IdeCommand}" AutomationProperties.Name="Open in IDE"
-                                        HorizontalAlignment="Left" Margin="0,2,0,2">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                <Grid Margin="0,4,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Folder}" Foreground="#6B7280" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Click="OpenIde_Click" ToolTip="{Binding IdeCommand}"
+                                            AutomationProperties.Name="Open in IDE" VerticalAlignment="Top"
+                                            Padding="6" Margin="8,0,0,0">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IdeCommand}" Value="{x:Null}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <Grid Width="16" Height="16">
+                                            <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IdeIcon}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <Image Source="{Binding IdeIcon}" Width="16" Height="16" />
+                                        </Grid>
+                                    </Button>
+                                </Grid>
+                                <TextBlock Text="{Binding Warning}" Foreground="#92400E" TextWrapping="Wrap">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Margin" Value="0,0,0,8" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IdeCommand}" Value="{x:Null}">
+                                                <DataTrigger Binding="{Binding Warning}" Value="">
                                                     <Setter Property="Visibility" Value="Collapsed" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </Button.Style>
-                                    <StackPanel Orientation="Horizontal">
-                                        <Image Source="{Binding IdeIcon}" Width="16" Height="16" Margin="0,0,6,0">
-                                            <Image.Style>
-                                                <Style TargetType="Image">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IdeIcon}" Value="{x:Null}">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Image.Style>
-                                        </Image>
-                                        <TextBlock Text="Open in IDE" />
-                                    </StackPanel>
-                                </Button>
-                                <ItemsControl ItemsSource="{Binding Groups}">
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ItemsControl ItemsSource="{Binding Groups}" Grid.IsSharedSizeScope="True">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel Margin="0,6,0,4">
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,0,4" />
-                                                <ItemsControl ItemsSource="{Binding Links}">
+                                            <Grid Margin="0,6,0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" SharedSizeGroup="GroupHeading" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextAlignment="Right" Margin="0,6,8,0" />
+                                                <ItemsControl Grid.Column="1" ItemsSource="{Binding Links}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Button Content="{Binding Text}" Tag="{Binding Uri}" Click="Link_Click"
+                                                            <Button Tag="{Binding Uri}" Click="Link_Click"
                                                                     IsEnabled="{Binding IsEnabled}" ToolTip="{Binding Tooltip}"
-                                                                    ToolTipService.ShowOnDisabled="True"
-                                                                    HorizontalAlignment="Left" Margin="0,2,0,2" />
+                                                                    ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding Text}"
+                                                                    HorizontalAlignment="Left" MaxWidth="260" Padding="8,4" Margin="0,0,4,4">
+                                                                <DockPanel>
+                                                                    <Grid DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,6,0">
+                                                                        <Grid.Style>
+                                                                            <Style TargetType="Grid">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsGitHub}" Value="True">
+                                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding IsNuGet}" Value="True">
+                                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Grid.Style>
+                                                                        <Grid>
+                                                                            <Grid.Style>
+                                                                                <Style TargetType="Grid">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsGitHub}" Value="True">
+                                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Grid.Style>
+                                                                            <Ellipse Fill="#24292F" />
+                                                                            <Path Fill="White" Stretch="Fill" Margin="3,3,3,3"
+                                                                                  Data="M 0,0 L 3,1 L 5,0 L 7,1 L 10,0 L 9,4 C 10,7 8,9 5,9 C 2,9 0,7 1,4 Z" />
+                                                                        </Grid>
+                                                                        <Grid>
+                                                                            <Grid.Style>
+                                                                                <Style TargetType="Grid">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsNuGet}" Value="True">
+                                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Grid.Style>
+                                                                            <Rectangle Fill="#004880" RadiusX="2" RadiusY="2" />
+                                                                            <Ellipse Fill="White" Width="6" Height="6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="3" />
+                                                                            <Ellipse Fill="White" Width="3" Height="3" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="3" />
+                                                                        </Grid>
+                                                                    </Grid>
+                                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                                </DockPanel>
+                                                            </Button>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
-                                            </StackPanel>
+                                            </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

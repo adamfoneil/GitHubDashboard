@@ -12,7 +12,7 @@ dotnet run --project .\GitHubDashboard.App\GitHubDashboard.App.csproj
 
 Choose the base folder containing your repository folders. Only immediate child folders are inspected; the base folder itself and deeper descendants are not scanned. Folders without a dashboard file are omitted. Invalid or unreadable dashboard files appear as tiles with an error rather than stopping other discoveries.
 
-Enter a **Default owner** and click **Apply owner**. A nonblank `RepositoryMetadata.Owner` always takes precedence. Links are grouped by `LinkType` and open in your default browser; invalid links are disabled with an explanation in their tooltip.
+Enter a **Default owner** and click **Apply owner**. A nonblank `RepositoryMetadata.Owner` always takes precedence. Links are grouped by `LinkType`, appear beside their group heading and wrap as needed, and open in your default browser; invalid links are disabled with an explanation in their tooltip. GitHub and NuGet destinations have icons, as do links marked with the NuGet type.
 
 ## Repository configuration
 
@@ -41,7 +41,7 @@ For a repository folder named `my-repo`:
 
 Omit `Owner` (or use null/blank) to use the app's default owner. Property names are case-insensitive. `LinkType` accepts `Unspecified`, `Healthcheck`, `Version`, `NuGet` or `Hosting`; numeric enum values are also accepted. Omitted link arrays default to empty; use `[]`, not null. Internal `Href` values must be relative paths inside the repository and resolve to `https://github.com/{owner}/{folder-name}/{Href}`. External links must be absolute HTTP/HTTPS URLs without credentials.
 
-A nonblank `IDECommand` adds an **Open in IDE** button. Supply a solution or project path relative to the repository folder, or an absolute path; it is not a command line and does not accept arguments. Windows opens the path using its configured file association, and the button shows the associated file-type icon when available. Missing files or associations are reported when opening. Leave `IDECommand` blank or omit it to hide the button. Only configure paths you trust: opening a file can launch its associated application.
+A nonblank `IDECommand` adds an icon-only **Open in IDE** button beside the repository path. Supply a solution or project path relative to the repository folder, or an absolute path; it is not a command line and does not accept arguments. Windows opens the path using its configured file association, and the button shows the associated file-type icon when available, or a generic icon otherwise. Missing files or associations are reported when opening. Leave `IDECommand` blank or omit it to hide the button. Only configure paths you trust: opening a file can launch its associated application.
 
 ### Default-owner warnings
 
