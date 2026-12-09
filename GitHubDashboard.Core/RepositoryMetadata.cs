@@ -12,7 +12,10 @@ public enum LinkType
     /// <summary>
     /// i.e. DigitalOcean dashboard/app manager
     /// </summary>
-    Hosting
+    Hosting,
+    Production,
+    Staging,
+    Development
 }
 
 public record Link(
