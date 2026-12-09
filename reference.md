@@ -8,9 +8,11 @@ Requires Windows and the .NET 11 SDK. Open `GitHubDashboard.slnx` in Visual Stud
 dotnet run --project .\GitHubDashboard.App\GitHubDashboard.App.csproj
 ```
 
-Choose the base folder containing your repository folders. Only immediate child folders are inspected; the base folder itself and deeper descendants are not scanned. Folders without a dashboard file are omitted. Invalid or unreadable dashboard files appear as tiles with an error rather than stopping other discoveries.
+On first startup, the **Settings** dialog opens automatically. Choose an existing base folder containing your repository folders and enter a valid **Default owner**, then click **Save**. Both settings are required; cancelling leaves dashboard actions disabled until you configure them. The bottom status bar displays the current values; click **Edit settings...** to reopen the same dialog. Startup also prompts when cached settings are incomplete, the owner is invalid, or the base folder no longer exists. Failed scans or saves leave the dialog open and preserve the previous settings.
 
-Enter a **Default owner** and click **Apply owner**. A nonblank `RepositoryMetadata.Owner` always takes precedence. Links are grouped by `LinkType`, appear beside their group heading and wrap as needed, and open in your default browser; invalid links are disabled with an explanation in their tooltip. GitHub and NuGet destinations have icons, as do links marked with the NuGet type.
+Only immediate child folders are inspected; the base folder itself and deeper descendants are not scanned. Folders without a dashboard file are omitted. Invalid or unreadable dashboard files appear as tiles with an error rather than stopping other discoveries.
+
+A nonblank `RepositoryMetadata.Owner` always takes precedence. Links are grouped by `LinkType`, appear beside their group heading and wrap as needed, and open in your default browser; invalid links are disabled with an explanation in their tooltip. GitHub and NuGet destinations have icons, as do links marked with the NuGet type.
 
 ## Repository configuration
 
@@ -43,12 +45,12 @@ A nonblank `IDECommand` adds an icon-only **Open in IDE** button beside the repo
 
 ### Default-owner warnings
 
-When a default owner is used, the app compares it with the local GitHub `origin` in `.git/config` (including worktree pointers). A mismatch shows a warning with the origin owner; the app does not silently override your choice. Set `Owner` in that repository's JSON, or change the default and click **Apply owner**. Missing/invalid owners disable internal links. Missing or unsupported origins show an unverified-owner warning.
+When a default owner is used, the app compares it with the local GitHub `origin` in `.git/config` (including worktree pointers). A mismatch shows a warning with the origin owner; the app does not silently override your choice. Set `Owner` in that repository's JSON, or change the default in **Edit settings...** and click **Save**. Missing/invalid owners disable internal links. Missing or unsupported origins show an unverified-owner warning.
 
 This check is local and offline: it does not confirm that the GitHub repository exists or that you can access it. A renamed/deleted/private repository may still produce a GitHub 404 in your browser. External links remain usable regardless of the owner.
 
 ## Cache and rescanning
 
-Discoveries, parsed metadata, origin information, base folder and default owner are saved to `%LOCALAPPDATA%\GitHubDashboard\discoveries.json`. Startup loads this snapshot without scanning repositories. **Rescan** refreshes the selected base folder and replaces the cached discoveries, removing tiles for deleted dashboard files. Choosing a new folder scans it immediately. Applying an owner updates cached tiles without rescanning.
+Discoveries, parsed metadata, origin information, base folder and default owner are saved to `%LOCALAPPDATA%\GitHubDashboard\discoveries.json`. Startup loads this snapshot without scanning repositories. **Rescan** refreshes the selected base folder and replaces the cached discoveries, removing tiles for deleted dashboard files. Saving settings with a new folder scans it immediately. Changing only the default owner updates cached tiles without rescanning.
 
 Unreadable caches and failed writes are reported explicitly. A failed root scan preserves the previous discoveries; individual repository errors are shown on their tiles. Changes on disk (including Git origins) require **Rescan**. The cache is local plain-text data, so do not put secrets in dashboard links.

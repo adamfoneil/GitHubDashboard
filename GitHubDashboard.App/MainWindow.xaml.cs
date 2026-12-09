@@ -6,7 +6,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using GitHubDashboard.Core;
-using Microsoft.Win32;
 
 namespace GitHubDashboard.App;
 
@@ -27,76 +26,82 @@ public partial class MainWindow : Window
         try
         {
             snapshot = await Task.Run(() => DashboardService.Load(cachePath));
-            if (snapshot is not null)
-            {
-                BaseFolderBox.Text = snapshot.BaseFolder;
-                OwnerBox.Text = snapshot.DefaultOwner;
-                Render();
-            }
-            else StatusText.Text = "Choose a base folder to discover repository dashboards.";
+            if (snapshot is not null) Render();
+            else StatusText.Text = "Configure a base folder and default owner to discover repository dashboards.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             ReportError("Could not load cached discoveries. Choose a folder to rebuild the cache.", ex);
         }
         finally { SetBusy(false); }
+        if (!HasConfiguredSettings) ShowSettings();
     }
 
-    private async void ChooseFolder_Click(object sender, RoutedEventArgs e)
+    private bool HasConfiguredSettings => snapshot is not null &&
+        Directory.Exists(snapshot.BaseFolder) && DashboardService.IsOwner(snapshot.DefaultOwner.Trim());
+
+    private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        if (busy) return;
-        var dialog = new OpenFolderDialog { Title = "Choose the folder containing your repositories", Multiselect = false };
-        if (Directory.Exists(BaseFolderBox.Text)) dialog.InitialDirectory = BaseFolderBox.Text;
-        if (dialog.ShowDialog(this) == true) await ScanAsync(dialog.FolderName);
+        if (!busy) ShowSettings();
+    }
+
+    private void ShowSettings()
+    {
+        var dialog = new SettingsWindow(snapshot?.BaseFolder ?? "", snapshot?.DefaultOwner ?? "", ApplySettingsAsync)
+        {
+            Owner = this
+        };
+        dialog.ShowDialog();
+        if (!HasConfiguredSettings)
+            StatusText.Text = "A base folder and valid default owner are required. Use Edit settings to configure them.";
+        SetBusy(false);
+    }
+
+    private async Task<bool> ApplySettingsAsync(string folder, string owner)
+    {
+        SetBusy(true);
+        StatusText.Text = "Saving settings...";
+        try
+        {
+            var current = snapshot;
+            var updated = current is not null && string.Equals(current.BaseFolder, folder, StringComparison.OrdinalIgnoreCase)
+                ? current with { DefaultOwner = owner }
+                : await Task.Run(() => DashboardService.Scan(folder, owner));
+            await Task.Run(() => DashboardService.Save(cachePath, updated));
+            snapshot = updated;
+            Render();
+            return true;
+        }
+        finally { SetBusy(false); }
     }
 
     private async void Rescan_Click(object sender, RoutedEventArgs e)
     {
-        if (!busy && !string.IsNullOrWhiteSpace(BaseFolderBox.Text)) await ScanAsync(BaseFolderBox.Text);
+        if (!busy && HasConfiguredSettings) await ScanAsync(snapshot!.BaseFolder);
     }
 
     private async void EditDashboards_Click(object sender, RoutedEventArgs e)
     {
-        if (busy || string.IsNullOrWhiteSpace(BaseFolderBox.Text)) return;
-        var editor = new MetadataEditorWindow(BaseFolderBox.Text, OwnerBox.Text) { Owner = this };
+        if (busy || !HasConfiguredSettings) return;
+        var editor = new MetadataEditorWindow(snapshot!.BaseFolder, snapshot.DefaultOwner) { Owner = this };
         editor.ShowDialog();
-        if (editor.HasSavedChanges) await ScanAsync(BaseFolderBox.Text);
+        if (editor.HasSavedChanges) await ScanAsync(snapshot.BaseFolder);
     }
 
     private async Task ScanAsync(string folder)
     {
         SetBusy(true);
         StatusText.Text = "Scanning immediate repository folders...";
-        var owner = OwnerBox.Text;
+        var owner = snapshot!.DefaultOwner;
         try
         {
             snapshot = await Task.Run(() => DashboardService.Scan(folder, owner));
-            BaseFolderBox.Text = snapshot.BaseFolder;
             Render();
             await SaveAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             ReportError("Scan failed. Previous discoveries have been kept.", ex);
-        }
-        finally { SetBusy(false); }
-    }
-
-    private async void ApplyOwner_Click(object sender, RoutedEventArgs e)
-    {
-        if (busy) return;
-        OwnerBox.Text = OwnerBox.Text.Trim();
-        if (snapshot is null)
-        {
-            StatusText.Text = "Choose a base folder to save this default owner with your discoveries.";
-            return;
-        }
-        SetBusy(true);
-        try
-        {
-            snapshot = snapshot with { DefaultOwner = OwnerBox.Text };
-            Render();
-            await SaveAsync();
         }
         finally { SetBusy(false); }
     }
@@ -114,6 +119,8 @@ public partial class MainWindow : Window
     private void Render()
     {
         if (snapshot is null) return;
+        SettingsText.Text = $"Base folder: {snapshot.BaseFolder} | Default owner: " +
+            (string.IsNullOrWhiteSpace(snapshot.DefaultOwner) ? "Not configured" : snapshot.DefaultOwner);
         RepositoryTiles.ItemsSource = snapshot.Repositories.Select(repo => new RepositoryTile(
             repo.Name, repo.Folder,
             repo.Error ?? DashboardService.OwnerWarning(repo, snapshot.DefaultOwner) ?? "",
@@ -160,10 +167,11 @@ public partial class MainWindow : Window
     private void SetBusy(bool value)
     {
         busy = value;
-        SettingsPanel.IsEnabled = !value;
-        OwnerPanel.IsEnabled = !value;
-        RescanButton.IsEnabled = !value && !string.IsNullOrWhiteSpace(BaseFolderBox.Text);
-        EditDashboardsButton.IsEnabled = !value && !string.IsNullOrWhiteSpace(BaseFolderBox.Text);
+        SettingsLink.IsEnabled = !value;
+        var ready = !value && HasConfiguredSettings;
+        RepositoryTiles.IsEnabled = ready;
+        RescanButton.IsEnabled = ready;
+        EditDashboardsButton.IsEnabled = ready;
     }
 
     private void ReportError(string message, Exception ex)

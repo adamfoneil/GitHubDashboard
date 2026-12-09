@@ -94,7 +94,7 @@ public sealed class DashboardService
         return new(text, link.LinkType, uri, null);
     }
 
-    private static bool IsOwner(string owner) => Regex.IsMatch(owner, @"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$");
+    public static bool IsOwner(string owner) => Regex.IsMatch(owner, @"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$");
 
     private static (string? Owner, string? Warning) ReadOriginOwner(string folder)
     {
