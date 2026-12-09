@@ -25,14 +25,14 @@ For a repository folder named `my-repo`:
   "Owner": "my-organization",
   "IDECommand": "my-repo.slnx",
   "InternalLinks": [
-	{ "Text": "Actions", "Href": "actions", "LinkType": "Unspecified" },
-	{ "Text": "Issues", "Href": "issues" },
-	{ "Text": "Pull requests", "Href": "pulls" }
+    { "Text": "Actions", "Href": "actions", "LinkType": "Unspecified" },
+    { "Text": "Issues", "Href": "issues" },
+    { "Text": "Pull requests", "Href": "pulls" }
   ],
   "ExternalLinks": [
-	{ "Text": "Documentation", "Href": "https://example.com/docs" },
-	{ "Text": "Package", "Href": "https://www.nuget.org/packages/my-package", "LinkType": "NuGet" },
-	{ "Text": "Hosting dashboard", "Href": "https://example.com/admin", "LinkType": "Hosting" }
+    { "Text": "Documentation", "Href": "https://example.com/docs" },
+    { "Text": "Package", "Href": "https://www.nuget.org/packages/my-package", "LinkType": "NuGet" },
+    { "Text": "Hosting dashboard", "Href": "https://example.com/admin", "LinkType": "Hosting" }
   ]
 }
 ```
