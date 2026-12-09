@@ -1,0 +1,171 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace GitHubDashboard.Core;
+
+public sealed record DiscoveredRepository(string Name, string Folder, RepositoryMetadata? Metadata,
+    string? OriginOwner, string? Error, string? OriginWarning);
+
+public sealed record DashboardSnapshot(string BaseFolder, string DefaultOwner,
+    DateTimeOffset ScannedAt, DiscoveredRepository[] Repositories);
+
+public sealed record DashboardLink(string Text, LinkType Type, Uri? Uri, string? Error);
+
+public sealed class DashboardService
+{
+    public const string MetadataFileName = "github-dashboard.json";
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public static DashboardSnapshot Scan(string baseFolder, string defaultOwner)
+    {
+        var root = Path.GetFullPath(baseFolder);
+        var repositories = new List<DiscoveredRepository>();
+        // Enumerating the root must succeed before replacing the previous snapshot.
+        var folders = Directory.GetDirectories(root);
+        foreach (var folder in folders.OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+        {
+            var file = Path.Combine(folder, MetadataFileName);
+            try
+            {
+                // File.Exists would hide access errors as a missing dashboard.
+                string json;
+                try { json = File.ReadAllText(file); }
+                catch (FileNotFoundException) { continue; }
+                catch (DirectoryNotFoundException) { continue; }
+                var metadata = JsonSerializer.Deserialize<RepositoryMetadata>(json, JsonOptions)
+                    ?? throw new JsonException("The dashboard must be a JSON object.");
+                if (metadata.InternalLinks is null || metadata.ExternalLinks is null)
+                    throw new JsonException("Link arrays cannot be null; use [] instead.");
+                var (owner, warning) = ReadOriginOwner(folder);
+                repositories.Add(new(Path.GetFileName(folder), folder, metadata, owner, null, warning));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+            {
+                repositories.Add(new(Path.GetFileName(folder), folder, null, null,
+                    $"Cannot read {MetadataFileName}: {ex.Message}", null));
+            }
+        }
+        return new(root, defaultOwner.Trim(), DateTimeOffset.Now, repositories.ToArray());
+    }
+
+    public static string? OwnerWarning(DiscoveredRepository repository, string defaultOwner)
+    {
+        if (repository.Metadata is null) return null;
+        var usesDefault = string.IsNullOrWhiteSpace(repository.Metadata.Owner);
+        var owner = usesDefault ? defaultOwner.Trim() : repository.Metadata.Owner!.Trim();
+        if (!IsOwner(owner)) return "Set a valid GitHub owner in the dashboard or Default owner. Internal links are unavailable.";
+        if (!usesDefault) return null;
+        if (repository.OriginOwner is { } origin && !string.Equals(origin, owner, StringComparison.OrdinalIgnoreCase))
+            return $"Default owner '{owner}' differs from GitHub origin owner '{origin}'. Set Owner in this repo's dashboard if needed.";
+        if (repository.OriginOwner is null)
+            return $"Default owner '{owner}' could not be verified against a local GitHub origin. {repository.OriginWarning}";
+        return null;
+    }
+
+    public static DashboardLink[] GetLinks(DiscoveredRepository repository, string defaultOwner)
+    {
+        if (repository.Metadata is not { } metadata) return [];
+        var owner = string.IsNullOrWhiteSpace(metadata.Owner) ? defaultOwner.Trim() : metadata.Owner.Trim();
+        return metadata.InternalLinks.Select(link => Resolve(link, owner, repository.Name, true))
+            .Concat(metadata.ExternalLinks.Select(link => Resolve(link, owner, repository.Name, false))).ToArray();
+    }
+
+    private static DashboardLink Resolve(Link? link, string owner, string name, bool internalLink)
+    {
+        if (link is null) return new("Invalid link", LinkType.Unspecified, null, "Links cannot be null.");
+        var text = string.IsNullOrWhiteSpace(link.Text) ? link.Href : link.Text;
+        DashboardLink Invalid(string error) => new(text ?? "Invalid link", link.LinkType, null, error);
+        if (string.IsNullOrWhiteSpace(link.Href)) return Invalid("The link is missing Href.");
+        if (!internalLink)
+        {
+            if (Uri.TryCreate(link.Href, UriKind.Absolute, out var external) &&
+                (external.Scheme == Uri.UriSchemeHttps || external.Scheme == Uri.UriSchemeHttp) &&
+                !string.IsNullOrEmpty(external.Host) && string.IsNullOrEmpty(external.UserInfo))
+                return new(text, link.LinkType, external, null);
+            return Invalid("External links must be absolute HTTP or HTTPS URLs without credentials.");
+        }
+        if (!IsOwner(owner)) return Invalid("A valid GitHub owner is required.");
+        var href = link.Href.Trim();
+        if (href.StartsWith('/') || href.Contains('\\') || Uri.TryCreate(href, UriKind.Absolute, out _))
+            return Invalid("Internal links must be relative repository paths, such as actions or issues.");
+        var prefix = $"https://github.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(name)}/";
+        if (!Uri.TryCreate(new Uri(prefix), href, out var uri) ||
+            !uri.AbsoluteUri.StartsWith(prefix, StringComparison.Ordinal) ||
+            Uri.UnescapeDataString(uri.AbsolutePath).Split('/').Any(segment => segment is "." or ".."))
+            return Invalid("Internal links must stay inside this repository.");
+        return new(text, link.LinkType, uri, null);
+    }
+
+    private static bool IsOwner(string owner) => Regex.IsMatch(owner, @"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$");
+
+    private static (string? Owner, string? Warning) ReadOriginOwner(string folder)
+    {
+        try
+        {
+            var git = Path.Combine(folder, ".git");
+            if (File.Exists(git))
+            {
+                var pointer = File.ReadAllText(git).Trim();
+                if (!pointer.StartsWith("gitdir:", StringComparison.OrdinalIgnoreCase))
+                    return (null, "The .git pointer is invalid.");
+                git = Path.GetFullPath(Path.Combine(folder, pointer[7..].Trim()));
+            }
+            var commonDir = Path.Combine(git, "commondir");
+            if (File.Exists(commonDir)) git = Path.GetFullPath(Path.Combine(git, File.ReadAllText(commonDir).Trim()));
+            var config = File.ReadAllText(Path.Combine(git, "config"));
+            var remote = Regex.Match(config, "(?ms)^\\s*\\[remote\\s+\"origin\"\\]\\s*$(?<body>.*?)(?=^\\s*\\[|\\z)");
+            var url = Regex.Match(remote.Groups["body"].Value, @"(?m)^\s*url\s*=\s*(.+?)\s*$").Groups[1].Value.Trim('"');
+            var scp = Regex.Match(url, @"^(?:git@)?github\.com:([^/]+)/[^/]+/?$", RegexOptions.IgnoreCase);
+            if (scp.Success) return (scp.Groups[1].Value, null);
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+                string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = uri.AbsolutePath.Trim('/').Split('/');
+                if (parts.Length == 2) return (Uri.UnescapeDataString(parts[0]), null);
+            }
+            return (null, "No supported GitHub origin was found.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return (null, $"Could not read Git origin: {ex.Message}");
+        }
+    }
+
+    public static DashboardSnapshot? Load(string path)
+    {
+        try
+        {
+            var snapshot = JsonSerializer.Deserialize<DashboardSnapshot>(File.ReadAllText(path), JsonOptions)
+                ?? throw new JsonException("The cache is empty.");
+            if (string.IsNullOrWhiteSpace(snapshot.BaseFolder) || snapshot.DefaultOwner is null ||
+                snapshot.Repositories is null || snapshot.Repositories.Any(repo => repo is null ||
+                    string.IsNullOrWhiteSpace(repo.Name) || string.IsNullOrWhiteSpace(repo.Folder) ||
+                    (repo.Metadata is { } metadata && (metadata.InternalLinks is null || metadata.ExternalLinks is null))))
+                throw new JsonException("The cache has invalid repository data. Rescan to rebuild it.");
+            return snapshot;
+        }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+    }
+
+    public static void Save(string path, DashboardSnapshot snapshot)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(snapshot, JsonOptions));
+            File.Move(temporary, path, true);
+        }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
+    }
+}

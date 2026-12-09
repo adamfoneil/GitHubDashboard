@@ -5,6 +5,9 @@ public enum LinkType
     Unspecified,
     Healthcheck,
     Version,
+    /// <summary>
+    /// package home page
+    /// </summary>
     NuGet,
     /// <summary>
     /// i.e. DigitalOcean dashboard/app manager
@@ -23,7 +26,7 @@ public record IssuesLink() : Link("Issues", "issues");
 public record PullRequestsLink() : Link("Pull Requests", "pulls");
 
 /// <summary>
-/// repo owners would add a json file dashboard-meta.json with this model to describe relevant links to show
+/// repo owners would add a json file github-dashboard.json with this model to describe relevant links to show
 /// </summary>
 public class RepositoryMetadata
 {
