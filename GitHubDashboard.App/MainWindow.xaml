@@ -95,7 +95,24 @@
                                                     <ColumnDefinition Width="Auto" SharedSizeGroup="GroupHeading" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextAlignment="Right" Margin="0,6,8,0" />
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,8,0">
+                                                    <Grid Width="16" Height="16" Margin="0,0,4,0">
+                                                        <Grid.Style>
+                                                            <Style TargetType="Grid">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsGitHub}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Grid.Style>
+                                                        <Ellipse Fill="#24292F" />
+                                                        <Path Fill="White" Stretch="Fill" Margin="3,3,3,3"
+                                                              Data="M 0,0 L 3,1 L 5,0 L 7,1 L 10,0 L 9,4 C 10,7 8,9 5,9 C 2,9 0,7 1,4 Z" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextAlignment="Right" />
+                                                </StackPanel>
                                                 <ItemsControl Grid.Column="1" ItemsSource="{Binding Links}">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
@@ -112,45 +129,15 @@
                                                                             <Style TargetType="Grid">
                                                                                 <Setter Property="Visibility" Value="Collapsed" />
                                                                                 <Style.Triggers>
-                                                                                    <DataTrigger Binding="{Binding IsGitHub}" Value="True">
-                                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                                    </DataTrigger>
                                                                                     <DataTrigger Binding="{Binding IsNuGet}" Value="True">
                                                                                         <Setter Property="Visibility" Value="Visible" />
                                                                                     </DataTrigger>
                                                                                 </Style.Triggers>
                                                                             </Style>
                                                                         </Grid.Style>
-                                                                        <Grid>
-                                                                            <Grid.Style>
-                                                                                <Style TargetType="Grid">
-                                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                                    <Style.Triggers>
-                                                                                        <DataTrigger Binding="{Binding IsGitHub}" Value="True">
-                                                                                            <Setter Property="Visibility" Value="Visible" />
-                                                                                        </DataTrigger>
-                                                                                    </Style.Triggers>
-                                                                                </Style>
-                                                                            </Grid.Style>
-                                                                            <Ellipse Fill="#24292F" />
-                                                                            <Path Fill="White" Stretch="Fill" Margin="3,3,3,3"
-                                                                                  Data="M 0,0 L 3,1 L 5,0 L 7,1 L 10,0 L 9,4 C 10,7 8,9 5,9 C 2,9 0,7 1,4 Z" />
-                                                                        </Grid>
-                                                                        <Grid>
-                                                                            <Grid.Style>
-                                                                                <Style TargetType="Grid">
-                                                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                                                    <Style.Triggers>
-                                                                                        <DataTrigger Binding="{Binding IsNuGet}" Value="True">
-                                                                                            <Setter Property="Visibility" Value="Visible" />
-                                                                                        </DataTrigger>
-                                                                                    </Style.Triggers>
-                                                                                </Style>
-                                                                            </Grid.Style>
-                                                                            <Rectangle Fill="#004880" RadiusX="2" RadiusY="2" />
-                                                                            <Ellipse Fill="White" Width="6" Height="6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="3" />
-                                                                            <Ellipse Fill="White" Width="3" Height="3" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="3" />
-                                                                        </Grid>
+                                                                        <Rectangle Fill="#004880" RadiusX="2" RadiusY="2" />
+                                                                        <Ellipse Fill="White" Width="6" Height="6" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="3" />
+                                                                        <Ellipse Fill="White" Width="3" Height="3" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="3" />
                                                                     </Grid>
                                                                     <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                                                                 </DockPanel>

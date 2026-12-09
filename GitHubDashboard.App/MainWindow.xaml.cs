@@ -175,7 +175,10 @@ public partial class MainWindow : Window
 
 public sealed record RepositoryTile(string Name, string Folder, string Warning, string? IdeCommand,
     ImageSource? IdeIcon, LinkGroup[] Groups);
-public sealed record LinkGroup(string Name, LinkTile[] Links);
+public sealed record LinkGroup(string Name, LinkTile[] Links)
+{
+    public bool IsGitHub => Links.Length > 0 && Links.All(link => link.IsGitHub);
+}
 public sealed record LinkTile(string Text, Uri? Uri, string Tooltip, LinkType Type)
 {
     public bool IsEnabled => Uri is not null;
