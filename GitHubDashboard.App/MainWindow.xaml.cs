@@ -53,6 +53,14 @@ public partial class MainWindow : Window
         if (!busy && !string.IsNullOrWhiteSpace(BaseFolderBox.Text)) await ScanAsync(BaseFolderBox.Text);
     }
 
+    private async void EditDashboards_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy || string.IsNullOrWhiteSpace(BaseFolderBox.Text)) return;
+        var editor = new MetadataEditorWindow(BaseFolderBox.Text, OwnerBox.Text) { Owner = this };
+        editor.ShowDialog();
+        if (editor.HasSavedChanges) await ScanAsync(BaseFolderBox.Text);
+    }
+
     private async Task ScanAsync(string folder)
     {
         SetBusy(true);
@@ -136,6 +144,7 @@ public partial class MainWindow : Window
         SettingsPanel.IsEnabled = !value;
         OwnerPanel.IsEnabled = !value;
         RescanButton.IsEnabled = !value && !string.IsNullOrWhiteSpace(BaseFolderBox.Text);
+        EditDashboardsButton.IsEnabled = !value && !string.IsNullOrWhiteSpace(BaseFolderBox.Text);
     }
 
     private void ReportError(string message, Exception ex)
