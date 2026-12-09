@@ -30,18 +30,10 @@ public sealed class DashboardService
         var folders = Directory.GetDirectories(root);
         foreach (var folder in folders.OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
         {
-            var file = Path.Combine(folder, MetadataFileName);
             try
             {
-                // File.Exists would hide access errors as a missing dashboard.
-                string json;
-                try { json = File.ReadAllText(file); }
-                catch (FileNotFoundException) { continue; }
-                catch (DirectoryNotFoundException) { continue; }
-                var metadata = JsonSerializer.Deserialize<RepositoryMetadata>(json, JsonOptions)
-                    ?? throw new JsonException("The dashboard must be a JSON object.");
-                if (metadata.InternalLinks is null || metadata.ExternalLinks is null)
-                    throw new JsonException("Link arrays cannot be null; use [] instead.");
+                var metadata = LoadMetadata(folder);
+                if (metadata is null) continue;
                 var (owner, warning) = ReadOriginOwner(folder);
                 repositories.Add(new(Path.GetFileName(folder), folder, metadata, owner, null, warning));
             }
@@ -154,13 +146,35 @@ public sealed class DashboardService
         catch (DirectoryNotFoundException) { return null; }
     }
 
+    public static RepositoryMetadata? LoadMetadata(string folder)
+    {
+        string json;
+        // Do not use File.Exists: access failures must be reported, not treated as new files.
+        try { json = File.ReadAllText(Path.Combine(folder, MetadataFileName)); }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+        var metadata = JsonSerializer.Deserialize<RepositoryMetadata>(json, JsonOptions)
+            ?? throw new JsonException("The dashboard must be a JSON object.");
+        if (metadata.InternalLinks is null || metadata.ExternalLinks is null)
+            throw new JsonException("Link arrays cannot be null; use [] instead.");
+        return metadata;
+    }
+
+    public static void SaveMetadata(string folder, RepositoryMetadata metadata) =>
+        WriteJson(Path.Combine(folder, MetadataFileName), metadata);
+
     public static void Save(string path, DashboardSnapshot snapshot)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        WriteJson(path, snapshot);
+    }
+
+    private static void WriteJson<T>(string path, T value)
+    {
         var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(snapshot, JsonOptions));
+            File.WriteAllText(temporary, JsonSerializer.Serialize(value, JsonOptions));
             File.Move(temporary, path, true);
         }
         finally

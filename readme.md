@@ -16,6 +16,10 @@ Enter a **Default owner** and click **Apply owner**. A nonblank `RepositoryMetad
 
 ## Repository configuration
 
+Click **Edit dashboards...** after choosing a base folder to create or edit `github-dashboard.json`. The editor lists every immediate child folder, including folders without an existing dashboard. Select a folder, edit **Owner** and **IDECommand**, and add, edit or delete rows in the **InternalLinks** and **ExternalLinks** grids. Each row has Text, Href and LinkType fields; select a row and press Delete to remove it. The **Actions**, **Issues** and **Pull Requests** checkboxes add their preset internal links without duplicating an existing path; unchecking removes links with that preset path.
+
+Click **Save** to write the selected folder's file. Switching folders or closing prompts to save or discard unsaved edits. Unreadable or malformed files are reported and are not overwritten by the editor; repair them on disk and reopen the editor. The main dashboard rescans automatically when you close the editor after saving. IDECommand is editable metadata only; it is not executed.
+
 For a repository folder named `my-repo`:
 
 ```json
