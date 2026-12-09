@@ -17,6 +17,12 @@
         <TextBlock x:Name="BaseFolderText" Grid.ColumnSpan="3" TextWrapping="Wrap" Margin="0,0,0,16" />
         <DockPanel Grid.Row="1">
             <TextBlock DockPanel.Dock="Top" Text="Repository folders" FontWeight="SemiBold" Margin="0,0,0,8" />
+            <ComboBox x:Name="FolderFilter" DockPanel.Dock="Top" Margin="0,0,0,8" SelectedIndex="0"
+                      SelectionChanged="FolderFilter_SelectionChanged" AutomationProperties.Name="Filter folders">
+                <ComboBoxItem Content="All folders" />
+                <ComboBoxItem Content="With a dashboard" />
+                <ComboBoxItem Content="Without a dashboard" />
+            </ComboBox>
             <ListBox x:Name="FolderList" DisplayMemberPath="Name" SelectionChanged="FolderList_SelectionChanged"
                      AutomationProperties.Name="Immediate child folders" />
         </DockPanel>

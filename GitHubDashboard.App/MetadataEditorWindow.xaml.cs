@@ -17,6 +17,7 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
     private EditorFolder? selectedFolder;
     private string? originalMetadata;
     private bool changingSelection;
+    private EditorFolder[] allFolders = [];
 
     public ObservableCollection<EditableLink> InternalLinks { get; } = [];
     public ObservableCollection<EditableLink> ExternalLinks { get; } = [];
@@ -52,17 +53,49 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
     {
         try
         {
-            var folders = Directory.GetDirectories(baseFolder)
+            allFolders = Directory.GetDirectories(baseFolder)
                 .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
                 .Select(folder => new EditorFolder(Path.GetFileName(folder), folder)).ToArray();
-            FolderList.ItemsSource = folders;
-            if (folders.Length > 0) FolderList.SelectedIndex = 0;
-            else StatusText.Text = "The base folder has no immediate child folders.";
+            ApplyFolderFilter(null);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             ReportError("Could not list repository folders.", ex);
         }
+    }
+
+    private static bool HasDashboard(EditorFolder folder) =>
+        File.Exists(Path.Combine(folder.Path, DashboardService.MetadataFileName));
+
+    private void ApplyFolderFilter(EditorFolder? keep)
+    {
+        var folders = FolderFilter.SelectedIndex switch
+        {
+            1 => allFolders.Where(HasDashboard).ToArray(),
+            2 => allFolders.Where(folder => !HasDashboard(folder)).ToArray(),
+            _ => allFolders
+        };
+        FolderList.ItemsSource = folders;
+        FolderList.SelectedItem = keep is not null && folders.Contains(keep) ? keep : folders.FirstOrDefault();
+        if (folders.Length == 0)
+            StatusText.Text = allFolders.Length == 0 ? "The base folder has no immediate child folders." : "No folders match this filter.";
+    }
+
+    private void FolderFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || changingSelection || e.OriginalSource != FolderFilter) return;
+        if (!ConfirmPendingChanges())
+        {
+            changingSelection = true;
+            try { FolderFilter.SelectedItem = e.RemovedItems.Count > 0 ? e.RemovedItems[0] : FolderFilter.SelectedItem; }
+            finally { changingSelection = false; }
+            return;
+        }
+        var keep = selectedFolder;
+        // Pending changes were already resolved, so the selection change must not prompt again.
+        originalMetadata = null;
+        selectedFolder = null;
+        ApplyFolderFilter(keep);
     }
 
     private void FolderList_SelectionChanged(object sender, SelectionChangedEventArgs e)
