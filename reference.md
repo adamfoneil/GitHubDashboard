@@ -12,7 +12,9 @@ On first startup, the **Settings** dialog opens automatically. Choose an existin
 
 Only immediate child folders are inspected; the base folder itself and deeper descendants are not scanned. Folders without a dashboard file are omitted. Invalid or unreadable dashboard files appear as tiles with an error rather than stopping other discoveries.
 
-A nonblank `RepositoryMetadata.Owner` always takes precedence. Links are grouped by `LinkType`, appear beside their group heading and wrap as needed, and open in your default browser; invalid links are disabled with an explanation in their tooltip. GitHub and NuGet destinations have icons, as do links marked with the NuGet type.
+A nonblank `RepositoryMetadata.Owner` always takes precedence. Each repository title links to `https://github.com/{owner}/{folder-name}` in your default browser, using the same owner rules as internal links. The title is disabled if the dashboard cannot be read or the owner is invalid. Links are grouped by `LinkType`, appear beside their group heading and wrap as needed, and open in your default browser; invalid links are disabled with an explanation in their tooltip. GitHub and NuGet destinations have icons, as do links marked with the NuGet type.
+
+Opposite the title, the tile shows the local checkout's latest `HEAD` commit date in local time and its relative age, refreshed each minute. This is the commit's committer date, not a live GitHub query; other branches and unfetched remote commits are not included. Git must be available on PATH when scanning. If the commit cannot be read (including an empty repository), the tile shows `Commit unavailable` with details in its tooltip.
 
 ## Repository configuration
 
@@ -51,6 +53,6 @@ This check is local and offline: it does not confirm that the GitHub repository 
 
 ## Cache and rescanning
 
-Discoveries, parsed metadata, origin information, base folder and default owner are saved to `%LOCALAPPDATA%\GitHubDashboard\discoveries.json`. Startup loads this snapshot without scanning repositories. **Rescan** refreshes the selected base folder and replaces the cached discoveries, removing tiles for deleted dashboard files. Saving settings with a new folder scans it immediately. Changing only the default owner updates cached tiles without rescanning.
+Discoveries, parsed metadata, origin information, commit dates, base folder and default owner are saved to `%LOCALAPPDATA%\GitHubDashboard\discoveries.json`. Startup loads this snapshot without scanning repositories. **Rescan** refreshes the selected base folder and replaces the cached discoveries, removing tiles for deleted dashboard files. Saving settings with a new folder scans it immediately. Changing only the default owner updates cached tiles without rescanning. Older caches do not contain commit dates; rescan to populate them.
 
-Unreadable caches and failed writes are reported explicitly. A failed root scan preserves the previous discoveries; individual repository errors are shown on their tiles. Changes on disk (including Git origins) require **Rescan**. The cache is local plain-text data, so do not put secrets in dashboard links.
+Unreadable caches and failed writes are reported explicitly. A failed root scan preserves the previous discoveries; individual repository errors are shown on their tiles. Changes on disk (including Git origins and commits) require **Rescan**. The cache is local plain-text data, so do not put secrets in dashboard links.

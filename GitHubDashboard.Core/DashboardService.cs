@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -5,7 +8,8 @@ using System.Text.RegularExpressions;
 namespace GitHubDashboard.Core;
 
 public sealed record DiscoveredRepository(string Name, string Folder, RepositoryMetadata? Metadata,
-    string? OriginOwner, string? Error, string? OriginWarning);
+    string? OriginOwner, string? Error, string? OriginWarning,
+    DateTimeOffset? LatestCommitAt = null, string? CommitWarning = null);
 
 public sealed record DashboardSnapshot(string BaseFolder, string DefaultOwner,
     DateTimeOffset ScannedAt, DiscoveredRepository[] Repositories);
@@ -35,7 +39,8 @@ public sealed class DashboardService
                 var metadata = LoadMetadata(folder);
                 if (metadata is null) continue;
                 var (owner, warning) = ReadOriginOwner(folder);
-                repositories.Add(new(Path.GetFileName(folder), folder, metadata, owner, null, warning));
+                var (commitAt, commitWarning) = ReadLatestCommit(folder);
+                repositories.Add(new(Path.GetFileName(folder), folder, metadata, owner, null, warning, commitAt, commitWarning));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {
@@ -68,6 +73,15 @@ public sealed class DashboardService
             .Concat(metadata.ExternalLinks.Select(link => Resolve(link, owner, repository.Name, false))).ToArray();
     }
 
+    public static Uri? GetRepositoryUri(DiscoveredRepository repository, string defaultOwner)
+    {
+        if (repository.Metadata is not { } metadata) return null;
+        var owner = string.IsNullOrWhiteSpace(metadata.Owner) ? defaultOwner.Trim() : metadata.Owner.Trim();
+        return IsOwner(owner)
+            ? new Uri($"https://github.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository.Name)}")
+            : null;
+    }
+
     private static DashboardLink Resolve(Link? link, string owner, string name, bool internalLink)
     {
         if (link is null) return new("Invalid link", LinkType.Unspecified, null, "Links cannot be null.");
@@ -95,6 +109,45 @@ public sealed class DashboardService
     }
 
     public static bool IsOwner(string owner) => Regex.IsMatch(owner, @"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$");
+
+    private static (DateTimeOffset? CommitAt, string? Warning) ReadLatestCommit(string folder)
+    {
+        var gitPath = Path.Combine(folder, ".git");
+        if (!Directory.Exists(gitPath) && !File.Exists(gitPath))
+            return (null, "No Git repository was found in this folder.");
+
+        try
+        {
+            var start = new ProcessStartInfo("git")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            foreach (var argument in new[] { "-C", folder, "-c", "core.fsmonitor=false", "log", "-1", "--format=%cI", "HEAD" })
+                start.ArgumentList.Add(argument);
+            using var process = Process.Start(start) ?? throw new InvalidOperationException("Git did not start.");
+            var output = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(10000))
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit();
+                return (null, "Git timed out while reading the latest commit.");
+            }
+            if (process.ExitCode != 0)
+                return (null, $"Could not read the latest commit: {error.GetAwaiter().GetResult().Trim()}");
+            if (!DateTimeOffset.TryParse(output.GetAwaiter().GetResult().Trim(), CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var commitAt))
+                return (null, "Git returned an invalid latest commit date.");
+            return (commitAt, null);
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            return (null, $"Could not read the latest commit: {ex.Message}");
+        }
+    }
 
     private static (string? Owner, string? Warning) ReadOriginOwner(string folder)
     {

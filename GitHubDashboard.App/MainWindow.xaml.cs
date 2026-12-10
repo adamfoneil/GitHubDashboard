@@ -4,7 +4,9 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Threading;
 using GitHubDashboard.Core;
 
 namespace GitHubDashboard.App;
@@ -15,10 +17,21 @@ public partial class MainWindow : Window
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "GitHubDashboard", "discoveries.json");
     private readonly FileIconService fileIconService = new();
+    private readonly DispatcherTimer ageTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private DashboardSnapshot? snapshot;
     private bool busy;
 
-    public MainWindow() => InitializeComponent();
+    public MainWindow()
+    {
+        InitializeComponent();
+        ageTimer.Tick += (_, _) =>
+        {
+            if (RepositoryTiles.ItemsSource is IEnumerable<RepositoryTile> tiles)
+                foreach (var tile in tiles) tile.RefreshCommitAge();
+        };
+        ageTimer.Start();
+        Closed += (_, _) => ageTimer.Stop();
+    }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
@@ -122,7 +135,8 @@ public partial class MainWindow : Window
         SettingsText.Text = $"Base folder: {snapshot.BaseFolder} | Default owner: " +
             (string.IsNullOrWhiteSpace(snapshot.DefaultOwner) ? "Not configured" : snapshot.DefaultOwner);
         RepositoryTiles.ItemsSource = snapshot.Repositories.Select(repo => new RepositoryTile(
-            repo.Name, repo.Folder,
+            repo.Name, repo.Folder, DashboardService.GetRepositoryUri(repo, snapshot.DefaultOwner),
+            repo.LatestCommitAt, repo.CommitWarning,
             repo.Error ?? DashboardService.OwnerWarning(repo, snapshot.DefaultOwner) ?? "",
             string.IsNullOrWhiteSpace(repo.Metadata?.IDECommand) ? null : repo.Metadata.IDECommand.Trim(),
             fileIconService.GetIcon(repo.Metadata?.IDECommand),
@@ -141,7 +155,13 @@ public partial class MainWindow : Window
 
     private void Link_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { Tag: Uri uri }) return;
+        var uri = sender switch
+        {
+            Button { Tag: Uri buttonUri } => buttonUri,
+            Hyperlink { Tag: Uri hyperlinkUri } => hyperlinkUri,
+            _ => null
+        };
+        if (uri is null) return;
         try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
@@ -181,11 +201,43 @@ public partial class MainWindow : Window
     }
 }
 
-public sealed record RepositoryTile(string Name, string Folder, string Warning, string? IdeCommand,
-    ImageSource? IdeIcon, LinkGroup[] Groups);
+public sealed record RepositoryTile(string Name, string Folder, Uri? RepositoryUri,
+    DateTimeOffset? LatestCommitAt, string? CommitWarning, string Warning, string? IdeCommand,
+    ImageSource? IdeIcon, LinkGroup[] Groups) : INotifyPropertyChanged
+{
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public bool HasRepositoryUri => RepositoryUri is not null;
+    public string RepositoryTooltip => RepositoryUri?.AbsoluteUri ?? "A valid GitHub owner and readable dashboard are required.";
+    public string CommitDate => LatestCommitAt is { } date ? date.ToLocalTime().ToString("g") : "Commit unavailable";
+    public string CommitTooltip => LatestCommitAt is { } date
+        ? $"Local HEAD commit: {date.ToLocalTime():F}"
+        : CommitWarning ?? "Commit date not cached. Rescan to read it.";
+    public string CommitAge => LatestCommitAt is { } date ? FormatAge(date, DateTimeOffset.Now) : "";
+
+    public void RefreshCommitAge() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CommitAge)));
+
+    private static string FormatAge(DateTimeOffset date, DateTimeOffset now)
+    {
+        var span = now - date;
+        var future = span < TimeSpan.Zero;
+        var seconds = Math.Abs(span.TotalSeconds);
+        if (seconds < 60) return "just now";
+        var (count, unit) = seconds switch
+        {
+            < 3600 => ((int)(seconds / 60), "minute"),
+            < 86400 => ((int)(seconds / 3600), "hour"),
+            < 2592000 => ((int)(seconds / 86400), "day"),
+            < 31536000 => ((int)(seconds / 2592000), "month"),
+            _ => ((int)(seconds / 31536000), "year")
+        };
+        var age = $"{count} {unit}{(count == 1 ? "" : "s")}";
+        return future ? $"in {age}" : $"{age} ago";
+    }
+}
 public sealed record LinkGroup(string Name, LinkTile[] Links)
 {
     public bool IsGitHub => Links.Length > 0 && Links.All(link => link.IsGitHub);
+    public bool IsNuGet => Links.Length > 0 && Links.All(link => link.Type == LinkType.NuGet);
 }
 public sealed record LinkTile(string Text, Uri? Uri, string Tooltip, LinkType Type)
 {
@@ -193,7 +245,4 @@ public sealed record LinkTile(string Text, Uri? Uri, string Tooltip, LinkType Ty
     public bool IsGitHub => Uri is not null &&
         (string.Equals(Uri.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(Uri.Host, "www.github.com", StringComparison.OrdinalIgnoreCase));
-    public bool IsNuGet => !IsGitHub && (Type == LinkType.NuGet || (Uri is not null &&
-        (string.Equals(Uri.Host, "nuget.org", StringComparison.OrdinalIgnoreCase) ||
-         string.Equals(Uri.Host, "www.nuget.org", StringComparison.OrdinalIgnoreCase))));
 }
