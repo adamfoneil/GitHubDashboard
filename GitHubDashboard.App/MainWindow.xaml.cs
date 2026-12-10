@@ -96,9 +96,21 @@ public partial class MainWindow : Window
     private async void EditDashboards_Click(object sender, RoutedEventArgs e)
     {
         if (busy || !HasConfiguredSettings) return;
-        var editor = new MetadataEditorWindow(snapshot!.BaseFolder, snapshot.DefaultOwner) { Owner = this };
+        await EditDashboardAsync(null);
+    }
+
+    private async void EditRepository_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy || !HasConfiguredSettings || sender is not Hyperlink { DataContext: RepositoryTile tile }) return;
+        await EditDashboardAsync(tile.Folder);
+    }
+
+    private async Task EditDashboardAsync(string? selectedFolderPath)
+    {
+        var current = snapshot!;
+        var editor = new MetadataEditorWindow(current.BaseFolder, current.DefaultOwner, selectedFolderPath) { Owner = this };
         editor.ShowDialog();
-        if (editor.HasSavedChanges) await ScanAsync(snapshot.BaseFolder);
+        if (editor.HasSavedChanges) await ScanAsync(current.BaseFolder);
     }
 
     private async Task ScanAsync(string folder)
@@ -134,7 +146,8 @@ public partial class MainWindow : Window
         if (snapshot is null) return;
         SettingsText.Text = $"Base folder: {snapshot.BaseFolder} | Default owner: " +
             (string.IsNullOrWhiteSpace(snapshot.DefaultOwner) ? "Not configured" : snapshot.DefaultOwner);
-        RepositoryTiles.ItemsSource = snapshot.Repositories.Select(repo => new RepositoryTile(
+        var faviconService = new FaviconService();
+        var tiles = snapshot.Repositories.Select(repo => new RepositoryTile(
             repo.Name, repo.Folder, DashboardService.GetRepositoryUri(repo, snapshot.DefaultOwner),
             repo.LatestCommitAt, repo.CommitWarning,
             repo.Error ?? DashboardService.OwnerWarning(repo, snapshot.DefaultOwner) ?? "",
@@ -145,6 +158,10 @@ public partial class MainWindow : Window
                 .Select(group => new LinkGroup(group.Key == LinkType.Unspecified ? "Links" : group.Key.ToString(),
                     group.Select(link => new LinkTile(link.Text, link.Uri, link.Error ?? link.Uri?.AbsoluteUri ?? "", link.Type)).ToArray()))
                 .ToArray())).ToArray();
+        RepositoryTiles.ItemsSource = tiles;
+        foreach (var link in tiles.SelectMany(tile => tile.Groups).SelectMany(group => group.Links))
+            if (link.Type == LinkType.Production && link.Uri is not null)
+                _ = link.LoadFaviconAsync(faviconService);
         var errors = snapshot.Repositories.Count(repo => repo.Error is not null);
         StatusText.Text = $"{snapshot.Repositories.Length} dashboard(s). Last scan: {snapshot.ScannedAt:g}. " +
             (errors > 0 ? $"{errors} dashboard(s) could not be read. " : "") +
@@ -239,10 +256,24 @@ public sealed record LinkGroup(string Name, LinkTile[] Links)
     public bool IsGitHub => Links.Length > 0 && Links.All(link => link.IsGitHub);
     public bool IsNuGet => Links.Length > 0 && Links.All(link => link.Type == LinkType.NuGet);
 }
-public sealed record LinkTile(string Text, Uri? Uri, string Tooltip, LinkType Type)
+public sealed record LinkTile(string Text, Uri? Uri, string Tooltip, LinkType Type) : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public ImageSource? Favicon { get; private set; }
+    public string? FaviconMessage { get; private set; }
+    public string DisplayTooltip => FaviconMessage is null ? Tooltip : $"{Tooltip}\n{FaviconMessage}";
     public bool IsEnabled => Uri is not null;
     public bool IsGitHub => Uri is not null &&
         (string.Equals(Uri.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(Uri.Host, "www.github.com", StringComparison.OrdinalIgnoreCase));
+
+    internal async Task LoadFaviconAsync(FaviconService service)
+    {
+        if (Uri is null) return;
+        var result = await service.GetAsync(Uri);
+        Favicon = result.Image;
+        FaviconMessage = result.Message;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Favicon)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayTooltip)));
+    }
 }

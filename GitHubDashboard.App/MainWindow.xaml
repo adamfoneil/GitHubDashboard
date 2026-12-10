@@ -28,10 +28,18 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Width="315" Margin="0,0,16,16" Padding="18" Background="White"
+                        <Border Width="315" MinHeight="250" Margin="0,0,16,16" Padding="18" Background="White"
                                 BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="8">
-                            <StackPanel>
-                                <Grid>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -51,7 +59,7 @@
                                                    TextAlignment="Right" />
                                     </StackPanel>
                                 </Grid>
-                                <Grid Margin="0,4,0,8">
+                                <Grid Grid.Row="1" Margin="0,4,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -88,7 +96,7 @@
                                         </Grid>
                                     </Button>
                                 </Grid>
-                                <TextBlock Text="{Binding Warning}" Foreground="#92400E" TextWrapping="Wrap">
+                                <TextBlock Grid.Row="2" Text="{Binding Warning}" Foreground="#92400E" TextWrapping="Wrap">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Margin" Value="0,0,0,8" />
@@ -100,7 +108,7 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <ItemsControl ItemsSource="{Binding Groups}" Grid.IsSharedSizeScope="True">
+                                <ItemsControl Grid.Row="3" ItemsSource="{Binding Groups}" Grid.IsSharedSizeScope="True">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Margin="0,6,0,4">
@@ -148,10 +156,23 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <Button Tag="{Binding Uri}" Click="Link_Click"
-                                                                    IsEnabled="{Binding IsEnabled}" ToolTip="{Binding Tooltip}"
+                                                                    IsEnabled="{Binding IsEnabled}" ToolTip="{Binding DisplayTooltip}"
                                                                     ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding Text}"
                                                                     HorizontalAlignment="Left" MaxWidth="260" Padding="8,4" Margin="0,0,4,4">
-                                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                                <DockPanel>
+                                                                    <Image DockPanel.Dock="Left" Source="{Binding Favicon}" Width="16" Height="16" Margin="0,0,4,0" VerticalAlignment="Center">
+                                                                        <Image.Style>
+                                                                            <Style TargetType="Image">
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding Favicon}" Value="{x:Null}">
+                                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Image.Style>
+                                                                    </Image>
+                                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                                </DockPanel>
                                                             </Button>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
@@ -160,7 +181,10 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                            </StackPanel>
+                                <TextBlock Grid.Row="5" HorizontalAlignment="Right" Margin="0,6,0,0" FontSize="12">
+                                    <Hyperlink Click="EditRepository_Click" AutomationProperties.Name="Edit dashboard">Edit</Hyperlink>
+                                </TextBlock>
+                            </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

@@ -13,6 +13,7 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
 {
     private readonly string baseFolder;
     private readonly string defaultOwner;
+    private readonly string? selectedFolderPath;
     private readonly HashSet<EditableLink> observedLinks = [];
     private EditorFolder? selectedFolder;
     private string? originalMetadata;
@@ -27,10 +28,11 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
     public bool HasPullRequests { get => HasPreset(new PullRequestsLink()); set => SetPreset(new PullRequestsLink(), value); }
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public MetadataEditorWindow(string baseFolder, string defaultOwner)
+    public MetadataEditorWindow(string baseFolder, string defaultOwner, string? selectedFolderPath = null)
     {
         this.baseFolder = baseFolder;
         this.defaultOwner = defaultOwner;
+        this.selectedFolderPath = selectedFolderPath;
         InitializeComponent();
         DataContext = this;
         BaseFolderText.Text = baseFolder;
@@ -56,7 +58,9 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
             allFolders = Directory.GetDirectories(baseFolder)
                 .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
                 .Select(folder => new EditorFolder(Path.GetFileName(folder), folder)).ToArray();
-            ApplyFolderFilter(null);
+            var initialFolder = selectedFolderPath is null ? null : allFolders.FirstOrDefault(folder =>
+                string.Equals(folder.Path, selectedFolderPath, StringComparison.OrdinalIgnoreCase));
+            ApplyFolderFilter(initialFolder);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
