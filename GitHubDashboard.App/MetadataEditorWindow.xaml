@@ -4,6 +4,11 @@
         Title="Edit repository dashboards" Width="1000" Height="760" MinWidth="780" MinHeight="600"
         Background="{DynamicResource ApplicationBackgroundBrush}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         WindowStartupLocation="CenterOwner" Loaded="Window_Loaded" Closing="Window_Closing">
+    <Window.Resources>
+        <Style x:Key="LinkTypeEditingStyle" TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
+            <Setter Property="IsSynchronizedWithCurrentItem" Value="False" />
+        </Style>
+    </Window.Resources>
     <Grid Margin="20">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="220" />
@@ -76,7 +81,8 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Text" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                     <DataGridTextColumn Header="Href" Binding="{Binding Href, UpdateSourceTrigger=PropertyChanged}" Width="2*" />
-                    <DataGridComboBoxColumn x:Name="InternalTypeColumn" Header="LinkType" SelectedItemBinding="{Binding LinkType}" Width="130" />
+                    <DataGridComboBoxColumn x:Name="InternalTypeColumn" Header="LinkType" SelectedItemBinding="{Binding LinkType}" Width="130"
+                                            EditingElementStyle="{StaticResource LinkTypeEditingStyle}" />
                 </DataGrid.Columns>
             </DataGrid>
             <TextBlock Grid.Row="5" Text="ExternalLinks (absolute HTTP/HTTPS URLs)" FontWeight="SemiBold" Margin="0,16,0,8" />
@@ -85,7 +91,8 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Text" Binding="{Binding Text, UpdateSourceTrigger=PropertyChanged}" Width="*" />
                     <DataGridTextColumn Header="Href" Binding="{Binding Href, UpdateSourceTrigger=PropertyChanged}" Width="2*" />
-                    <DataGridComboBoxColumn x:Name="ExternalTypeColumn" Header="LinkType" SelectedItemBinding="{Binding LinkType}" Width="130" />
+                    <DataGridComboBoxColumn x:Name="ExternalTypeColumn" Header="LinkType" SelectedItemBinding="{Binding LinkType}" Width="130"
+                                            EditingElementStyle="{StaticResource LinkTypeEditingStyle}" />
                 </DataGrid.Columns>
             </DataGrid>
             <TextBlock Grid.Row="7" Text="Use the blank row to add a link; select a row and press Delete to remove it."
