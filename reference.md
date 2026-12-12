@@ -8,6 +8,8 @@ Requires Windows and the .NET 11 SDK. Open `GitHubDashboard.slnx` in Visual Stud
 dotnet run --project .\GitHubDashboard.App\GitHubDashboard.App.csproj
 ```
 
+The app follows the Windows light or dark app theme, including changes made while it is running.
+
 On first startup, the **Settings** dialog opens automatically. Choose an existing base folder containing your repository folders and enter a valid **Default owner**, then click **Save**. Both settings are required; cancelling leaves dashboard actions disabled until you configure them. The bottom status bar displays the current values; click **Edit settings...** to reopen the same dialog. Startup also prompts when cached settings are incomplete, the owner is invalid, or the base folder no longer exists. Failed scans or saves leave the dialog open and preserve the previous settings.
 
 Only immediate child folders are inspected; the base folder itself and deeper descendants are not scanned. Folders without a dashboard file are omitted. Invalid or unreadable dashboard files appear as tiles with an error rather than stopping other discoveries.
