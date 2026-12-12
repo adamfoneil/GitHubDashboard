@@ -19,6 +19,9 @@ public partial class MainWindow : Window
     private readonly string windowStatePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "GitHubDashboard", "windowstate.json");
+    private readonly VisibilityPreferences visibility = new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "GitHubDashboard", "visibility.json"));
     private readonly FileIconService fileIconService = new();
     private readonly DispatcherTimer ageTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private DashboardSnapshot? snapshot;
@@ -129,11 +132,27 @@ public partial class MainWindow : Window
         await EditDashboardAsync(tile.Folder);
     }
 
+    private void HideRepository_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy || !HasConfiguredSettings || sender is not Hyperlink { DataContext: RepositoryTile tile } ||
+            !File.Exists(Path.Combine(tile.Folder, DashboardService.MetadataFileName))) return;
+        try
+        {
+            visibility.SetVisible(tile.Folder, false);
+            Render();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ReportError("Could not save tile visibility.", ex);
+        }
+    }
+
     private async Task EditDashboardAsync(string? selectedFolderPath)
     {
         var current = snapshot!;
-        var editor = new MetadataEditorWindow(current.BaseFolder, current.DefaultOwner, selectedFolderPath) { Owner = this };
+        var editor = new MetadataEditorWindow(current.BaseFolder, current.DefaultOwner, visibility, selectedFolderPath) { Owner = this };
         editor.ShowDialog();
+        if (editor.HasVisibilityChanges) Render();
         if (editor.HasSavedChanges) await ScanAsync(current.BaseFolder);
     }
 
@@ -171,7 +190,7 @@ public partial class MainWindow : Window
         SettingsText.Text = $"Base folder: {snapshot.BaseFolder} | Default owner: " +
             (string.IsNullOrWhiteSpace(snapshot.DefaultOwner) ? "Not configured" : snapshot.DefaultOwner);
         var faviconService = new FaviconService();
-        var tiles = snapshot.Repositories.Select(repo => new RepositoryTile(
+        var tiles = snapshot.Repositories.Where(repo => visibility.IsVisible(repo.Folder)).Select(repo => new RepositoryTile(
             repo.Name, repo.Folder, DashboardService.GetRepositoryUri(repo, snapshot.DefaultOwner),
             repo.LatestCommitAt, repo.CommitWarning,
             repo.Error ?? DashboardService.OwnerWarning(repo, snapshot.DefaultOwner) ?? "",
