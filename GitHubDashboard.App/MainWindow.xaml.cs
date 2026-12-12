@@ -16,6 +16,9 @@ public partial class MainWindow : Window
     private readonly string cachePath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "GitHubDashboard", "discoveries.json");
+    private readonly string windowStatePath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "GitHubDashboard", "windowstate.json");
     private readonly FileIconService fileIconService = new();
     private readonly DispatcherTimer ageTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private DashboardSnapshot? snapshot;
@@ -31,6 +34,27 @@ public partial class MainWindow : Window
         };
         ageTimer.Start();
         Closed += (_, _) => ageTimer.Stop();
+        Closing += (_, _) => SaveWindowState();
+        RestoreWindowState();
+    }
+
+    private void RestoreWindowState()
+    {
+        var state = WindowStateData.Load(windowStatePath);
+        if (state is not null)
+        {
+            Left = state.Left;
+            Top = state.Top;
+            Width = state.Width;
+            Height = state.Height;
+            base.WindowState = state.State;
+        }
+    }
+
+    private void SaveWindowState()
+    {
+        var state = new WindowStateData(Left, Top, Width, Height, base.WindowState);
+        state.Save(windowStatePath);
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
