@@ -13,6 +13,7 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
 {
     private readonly string baseFolder;
     private readonly string defaultOwner;
+    private readonly VisibilityPreferences visibility;
     private readonly string? selectedFolderPath;
     private readonly HashSet<EditableLink> observedLinks = [];
     private EditorFolder? selectedFolder;
@@ -23,15 +24,17 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
     public ObservableCollection<EditableLink> InternalLinks { get; } = [];
     public ObservableCollection<EditableLink> ExternalLinks { get; } = [];
     public bool HasSavedChanges { get; private set; }
+    public bool HasVisibilityChanges { get; private set; }
     public bool HasActions { get => HasPreset(new ActionsLink()); set => SetPreset(new ActionsLink(), value); }
     public bool HasIssues { get => HasPreset(new IssuesLink()); set => SetPreset(new IssuesLink(), value); }
     public bool HasPullRequests { get => HasPreset(new PullRequestsLink()); set => SetPreset(new PullRequestsLink(), value); }
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public MetadataEditorWindow(string baseFolder, string defaultOwner, string? selectedFolderPath = null)
+    public MetadataEditorWindow(string baseFolder, string defaultOwner, VisibilityPreferences visibility, string? selectedFolderPath = null)
     {
         this.baseFolder = baseFolder;
         this.defaultOwner = defaultOwner;
+        this.visibility = visibility;
         this.selectedFolderPath = selectedFolderPath;
         InitializeComponent();
         DataContext = this;
@@ -57,7 +60,7 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
         {
             allFolders = Directory.GetDirectories(baseFolder)
                 .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-                .Select(folder => new EditorFolder(Path.GetFileName(folder), folder)).ToArray();
+                .Select(folder => new EditorFolder(Path.GetFileName(folder), folder, visibility)).ToArray();
             var initialFolder = selectedFolderPath is null ? null : allFolders.FirstOrDefault(folder =>
                 string.Equals(folder.Path, selectedFolderPath, StringComparison.OrdinalIgnoreCase));
             ApplyFolderFilter(initialFolder);
@@ -68,8 +71,25 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
         }
     }
 
-    private static bool HasDashboard(EditorFolder folder) =>
-        File.Exists(Path.Combine(folder.Path, DashboardService.MetadataFileName));
+    private static bool HasDashboard(EditorFolder folder) => folder.HasDashboard;
+
+    private void Visibility_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { DataContext: EditorFolder folder } checkBox) return;
+        try
+        {
+            if (folder.HasDashboard)
+            {
+                visibility.SetVisible(folder.Path, checkBox.IsChecked == true);
+                HasVisibilityChanges = true;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ReportError("Could not save tile visibility.", ex);
+        }
+        folder.RefreshVisibility();
+    }
 
     private void ApplyFolderFilter(EditorFolder? keep)
     {
@@ -188,6 +208,7 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
         try
         {
             DashboardService.SaveMetadata(selectedFolder.Path, metadata);
+            selectedFolder.RefreshVisibility();
             originalMetadata = Fingerprint();
             HasSavedChanges = true;
             StatusText.Text = $"Saved {FileText.Text}";
@@ -249,7 +270,19 @@ public partial class MetadataEditorWindow : Window, INotifyPropertyChanged
     }
 }
 
-public sealed record EditorFolder(string Name, string Path);
+public sealed class EditorFolder(string name, string path, VisibilityPreferences visibility) : INotifyPropertyChanged
+{
+    public string Name { get; } = name;
+    public string Path { get; } = path;
+    public bool HasDashboard => File.Exists(System.IO.Path.Combine(Path, DashboardService.MetadataFileName));
+    public bool IsVisible => visibility.IsVisible(Path);
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public void RefreshVisibility()
+    {
+        PropertyChanged?.Invoke(this, new(nameof(IsVisible)));
+        PropertyChanged?.Invoke(this, new(nameof(HasDashboard)));
+    }
+}
 
 public sealed class EditableLink : INotifyPropertyChanged
 {

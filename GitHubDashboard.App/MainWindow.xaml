@@ -223,6 +223,8 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock Grid.Row="5" HorizontalAlignment="Right" Margin="0,12,0,0" FontSize="12">
+                                    <Hyperlink Click="HideRepository_Click" AutomationProperties.Name="Hide dashboard" Foreground="#0969DA">Hide</Hyperlink>
+                                    <Run Text="  " />
                                     <Hyperlink Click="EditRepository_Click" AutomationProperties.Name="Edit dashboard" Foreground="#0969DA">Edit</Hyperlink>
                                 </TextBlock>
                             </Grid>

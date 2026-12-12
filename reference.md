@@ -20,6 +20,8 @@ Opposite the title, the tile shows the local checkout's latest `HEAD` commit dat
 
 Click **Edit dashboards...** after choosing a base folder to create or edit `github-dashboard.json`. The editor lists every immediate child folder, including folders without an existing dashboard. Select a folder, edit **Owner** and **IDECommand**, and add, edit or delete rows in the **InternalLinks** and **ExternalLinks** grids. Each row has Text, Href and LinkType fields; select a row and press Delete to remove it. The **Actions**, **Issues** and **Pull Requests** checkboxes add their preset internal links without duplicating an existing path; unchecking removes links with that preset path.
 
+Click **Hide** on a tile to remove it from the dashboard. In the editor, use the checkbox beside a folder to hide or show its tile; folders without a dashboard file cannot be toggled until one is saved. Visibility changes take effect independently of dashboard edits and are saved per Windows user in `%LOCALAPPDATA%\GitHubDashboard\visibility.json`, keyed by folder path. They do not change the repository's dashboard file and persist across rescans.
+
 Click **Save** to write the selected folder's file. Switching folders or closing prompts to save or discard unsaved edits. Unreadable or malformed files are reported and are not overwritten by the editor; repair them on disk and reopen the editor. The main dashboard rescans automatically when you close the editor after saving.
 
 For a repository folder named `my-repo`:

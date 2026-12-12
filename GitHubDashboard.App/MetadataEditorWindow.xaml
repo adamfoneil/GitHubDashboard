@@ -23,8 +23,18 @@
                 <ComboBoxItem Content="With a dashboard" />
                 <ComboBoxItem Content="Without a dashboard" />
             </ComboBox>
-            <ListBox x:Name="FolderList" DisplayMemberPath="Name" SelectionChanged="FolderList_SelectionChanged"
-                     AutomationProperties.Name="Immediate child folders" />
+            <ListBox x:Name="FolderList" SelectionChanged="FolderList_SelectionChanged"
+                     AutomationProperties.Name="Immediate child folders">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox IsChecked="{Binding IsVisible, Mode=OneWay}" IsEnabled="{Binding HasDashboard}"
+                                      Click="Visibility_Click" AutomationProperties.Name="Show dashboard" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding Name}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </DockPanel>
         <Grid x:Name="EditorPanel" Grid.Row="1" Grid.Column="2" IsEnabled="False">
             <Grid.RowDefinitions>
