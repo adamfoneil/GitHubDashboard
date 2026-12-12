@@ -159,11 +159,12 @@ public partial class MainWindow : Window
                     group.Select(link => new LinkTile(link.Text, link.Uri, link.Error ?? link.Uri?.AbsoluteUri ?? "", link.Type)).ToArray()))
                 .ToArray())).ToArray();
         RepositoryTiles.ItemsSource = tiles;
+        RepositoryCountText.Text = $"{tiles.Length} Repositories";
         foreach (var link in tiles.SelectMany(tile => tile.Groups).SelectMany(group => group.Links))
             if (link.Type == LinkType.Production && link.Uri is not null)
                 _ = link.LoadFaviconAsync(faviconService);
         var errors = snapshot.Repositories.Count(repo => repo.Error is not null);
-        StatusText.Text = $"{snapshot.Repositories.Length} dashboard(s). Last scan: {snapshot.ScannedAt:g}. " +
+        StatusText.Text = $"Last scan: {snapshot.ScannedAt:g}. " +
             (errors > 0 ? $"{errors} dashboard(s) could not be read. " : "") +
             "Showing cached discoveries; Rescan refreshes files and Git origins.";
         if (snapshot.Repositories.Length == 0)
@@ -266,6 +267,11 @@ public sealed record LinkTile(string Text, Uri? Uri, string Tooltip, LinkType Ty
     public bool IsGitHub => Uri is not null &&
         (string.Equals(Uri.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(Uri.Host, "www.github.com", StringComparison.OrdinalIgnoreCase));
+
+    public override string ToString()
+    {
+        return $"LinkTile {{ Text = {Text}, Uri = {Uri}, Tooltip = {Tooltip}, Type = {Type}, FaviconMessage = {FaviconMessage} }}";
+    }
 
     internal async Task LoadFaviconAsync(FaviconService service)
     {
