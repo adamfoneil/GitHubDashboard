@@ -159,6 +159,7 @@ public partial class MainWindow : Window
                     group.Select(link => new LinkTile(link.Text, link.Uri, link.Error ?? link.Uri?.AbsoluteUri ?? "", link.Type)).ToArray()))
                 .ToArray())).ToArray();
         RepositoryTiles.ItemsSource = tiles;
+        RepositoryCountText.Text = $"{tiles.Length} Repositories";
         foreach (var link in tiles.SelectMany(tile => tile.Groups).SelectMany(group => group.Links))
             if (link.Type == LinkType.Production && link.Uri is not null)
                 _ = link.LoadFaviconAsync(faviconService);
