@@ -164,7 +164,7 @@ public partial class MainWindow : Window
             if (link.Type == LinkType.Production && link.Uri is not null)
                 _ = link.LoadFaviconAsync(faviconService);
         var errors = snapshot.Repositories.Count(repo => repo.Error is not null);
-        StatusText.Text = $"{snapshot.Repositories.Length} dashboard(s). Last scan: {snapshot.ScannedAt:g}. " +
+        StatusText.Text = $"Last scan: {snapshot.ScannedAt:g}. " +
             (errors > 0 ? $"{errors} dashboard(s) could not be read. " : "") +
             "Showing cached discoveries; Rescan refreshes files and Git origins.";
         if (snapshot.Repositories.Length == 0)
