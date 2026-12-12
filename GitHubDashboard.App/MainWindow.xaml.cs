@@ -267,6 +267,11 @@ public sealed record LinkTile(string Text, Uri? Uri, string Tooltip, LinkType Ty
         (string.Equals(Uri.Host, "github.com", StringComparison.OrdinalIgnoreCase) ||
          string.Equals(Uri.Host, "www.github.com", StringComparison.OrdinalIgnoreCase));
 
+    public override string ToString()
+    {
+        return $"LinkTile {{ Text = {Text}, Uri = {Uri}, Tooltip = {Tooltip}, Type = {Type}, FaviconMessage = {FaviconMessage} }}";
+    }
+
     internal async Task LoadFaviconAsync(FaviconService service)
     {
         if (Uri is null) return;
